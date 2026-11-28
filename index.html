@@ -52,7 +52,7 @@
 <body>
 
 <div>
-    <h2>prescript:</h2>
+    <h2>!@#$%^&*()_+-=[]{}|;:,.<>?/~</h2>
     
     <!-- File Upload -->
     <input type="file" id="file-input" accept=".txt">
@@ -93,6 +93,23 @@
         else:
             status_text.textContent = "No file saved"
 
+    THIN = ".,:\'!"
+    MEDIUM = "iljIJ\"()*-"
+    WIDE = "abcdefghknopqrstuvxyzABCDEFGHKLMNOPQRSTUVXYZ~#$&\\/-"
+    EXTRA_WIDE = "mwMW@%"
+    def replace_char(c):
+        if c == " ":
+            return " "
+        if c == ',':
+            return ','
+        if c in THIN:
+            return random.choice(THIN)
+        if c in MEDIUM:
+            return random.choice(MEDIUM)
+        if c in EXTRA_WIDE:
+            print(f"untracked char: {c}")
+            return random.choice(EXTRA_WIDE)
+        return random.choice(WIDE) # Default fallback for anything else
     def scrambler_helper(text):
         """
         Scrambles the input text by replacing each character with a random one.
@@ -103,8 +120,10 @@
         Returns:
             str: The scrambled string.
         """
-        pool = string.ascii_letters + string.digits + string.punctuation
-        return "".join(random.choice(pool) for _ in text)
+        punctuation = "@#$%&?"
+        adjusted_text = text.strip(",:\"")
+        #pool = string.ascii_letters + string.digits + punctuation
+        return "".join(replace_char(c) for c in adjusted_text)
 
     async def scrambler(text):
         """
@@ -126,7 +145,7 @@
 
             for i in range(len(target) + 1):
                 scrambled = scrambler_helper(target)
-                display_box.textContent = f"_{target[:i]}{scrambled[i:]}"
+                display_box.textContent = f"_{target[:i]}{scrambled[i:]}_"
                 await asyncio.sleep(0.025)
 
             display_box.textContent = f"_{target}_"
