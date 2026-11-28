@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom prescript</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css');
+
+        body {
+            font-family: Galmuri14, Helvetica, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #040613;
+            color: #ffffff;
+        }
+
+        #display-box {
+            margin: 25px 0;
+            padding: 20px;
+            min-height: 60px;
+            border-radius: 8px;
+            font-size: 1.25rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        button {
+            background-color: #040613;
+            font-family: Galmuri14, Helvetica, sans-serif;
+            color: #96c4ec;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background-color: #1d4ed8; }
+        .status {
+            margin-top: 15px;
+            font-size: 0.875rem;
+            /* color: #6b7280; */
+        }
+    </style>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+</head>
+<body>
+
+<div>
+    <h2>prescript:</h2>
+    
+    <!-- File Upload -->
+    <input type="file" id="file-input" accept=".txt">
+    
+    <!-- Result Display -->
+    <div id="display-box">Upload a .txt file to begin</div>
+    
+    <!-- Controls -->
+    <button id="random-prescript-btn" onclick="random_prescript()">Random Prescript</button>
+    <button id="random-yes-no-btn" onclick="random_yes_no()">Random Prescript (yes/no)</button>
+    <button id="clear-data-btn" class="secondary" onclick="clear_data()">Clear Saved Data</button>
+    
+    <div class="status" id="status-text">No file saved</div>
+</div>
+
+<script type = "py">
+    import asyncio
+    import random
+    import string
+    import time
+    import json
+    from pyscript import document, window
+    from pyodide.ffi import create_proxy
+
+    STORAGE_KEY = "saved_txt_lines"
+
+    yesno = ["yes", "no"]
+    prescripts = []
+    clear_msg = "CleAr"
+    fail_msg = "FaIL"
+    karmic_consequence = 0
+    is_animating = False
+
+    def update_status():
+        status_text = document.getElementById("status-text")
+        if prescripts:
+            status_text.textContent = f"{len(prescripts)} lines saved in browser"
+        else:
+            status_text.textContent = "No file saved"
+
+    def scrambler_helper(text):
+        """
+        Scrambles the input text by replacing each character with a random one.
+        
+        Args:
+            text (str): The input string to be scrambled.
+        
+        Returns:
+            str: The scrambled string.
+        """
+        pool = string.ascii_letters + string.digits + string.punctuation
+        return "".join(random.choice(pool) for _ in text)
+
+    async def scrambler(text):
+        """
+        Animates scrambled text and progressively reveals the final string.
+        """
+        global is_animating
+        if is_animating:
+            return
+        is_animating = True
+
+        try:
+            display_box = document.getElementById("display-box")
+            target = text.upper()
+
+            for _ in range(15):
+                scrambled = scrambler_helper(target)
+                display_box.textContent = f"_{scrambled}_"
+                await asyncio.sleep(0.05)
+
+            for i in range(len(target) + 1):
+                scrambled = scrambler_helper(target)
+                display_box.textContent = f"_{target[:i]}{scrambled[i:]}"
+                await asyncio.sleep(0.025)
+
+            display_box.textContent = f"_{target}_"
+        finally:
+            is_animating = False
+
+    async def random_yes_no(event=None):
+        """
+        Returns a random choice of "yes" or "no".
+        
+        Returns:
+            str: Either "yes" or "no".
+        """
+        await scrambler(random.choice(yesno))
+
+    async def random_prescript(event=None):
+        """
+        Animates a random prescript line from uploaded data.
+        """
+        display_box = document.getElementById("display-box")
+        if not prescripts:
+            display_box.textContent = "No prescripts available. Please upload a .txt file."
+            return
+        await scrambler(random.choice(prescripts))
+    
+    def clear_prescript():
+        """
+        Returns the clear command string.
+        
+        Returns:
+            str: The clear command.
+        """
+        print(f"_{clear_msg}_")
+
+    def fail_prescript():
+        """
+        Returns the fail command string.
+        
+        Returns:
+            str: The fail command.
+        """
+        print(f"_{fail_msg}_")
+        global karmic_consequence
+        karmic_consequence += 5
+        print(f"Karmic consequence: {karmic_consequence}")
+
+
+    def clear_data(event=None):
+        global prescripts
+        window.localStorage.removeItem(STORAGE_KEY)
+        prescripts = []
+        document.getElementById("file-input").value = ""
+        document.getElementById("display-box").textContent = "Data cleared. Upload a .txt file."
+        update_status()
+
+    async def handle_file_upload(event):
+        global prescripts
+        files = event.target.files
+        if files.length==0:
+            return
+
+        file = files.item(0)
+        content = await file.text()
+        prescripts = [line.strip() for line in content.splitlines() if line.strip()]
+
+        window.localStorage.setItem(STORAGE_KEY, json.dumps(prescripts))
+        update_status()
+        await random_prescript()
+    
+    document.getElementById("file-input").addEventListener("change", create_proxy(handle_file_upload))
+    document.getElementById("random-prescript-btn").addEventListener("click", create_proxy(random_prescript))
+    document.getElementById("random-yes-no-btn").addEventListener("click", create_proxy(random_yes_no))
+    document.getElementById("clear-data-btn").addEventListener("click", create_proxy(clear_data))
+</script>
+
+</body>
+</html>
