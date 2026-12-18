@@ -52,8 +52,11 @@
             align-items: center;
             justify-content: center; */
         }
-        button{
-            display: none;
+
+        #close-cyrus-btn {
+            border:1px solid #96c4ec;
+            padding: 5px 5px;
+            margin-left: 10px;
         }
         button, input[type="file"]::file-selector-button  {
             background-color: #040613;
@@ -98,7 +101,10 @@
     </div>
     <!-- <button id="clear-data-btn" class="secondary" onclick="remove_file()">Remove file</button> -->
     <!-- <div class="status" id="status-text"></div> -->
-    <div id = "cyrus-container"></div>
+    <div id = "cyrus-container">
+        <p id="cyrus-text"></p>
+        <button id = "close-cyrus-btn">X</button>
+    </div>
 </div>
 
 <script type = "py">
@@ -275,6 +281,10 @@
     def hide_report_btns():
         for el in document.querySelectorAll(".report-btn"):
             el.style.display = "none"
+    
+    def close_cyrus(event=None):
+        cyrus_container = document.getElementById("cyrus-container")
+        cyrus_container.style.display = "none"
 
 """     def remove_file(event=None):
         global prescripts
@@ -311,7 +321,7 @@
                 CYRUS_CONSTANT = int(len(lines)*0.72)
             cyrus_container = document.getElementById("cyrus-container")
             cyrus_container.style.display = "flex"
-            cyrus_container.innerHTML = f"<p>Cyrus constant = {CYRUS_CONSTANT}, Slop Percentage = {CYRUSSLOP_PERCENTAGE} {CYRUS_WARNING}</p>"
+            document.getElementById("cyrus-text").textContent = f"Cyrus constant = {CYRUS_CONSTANT}, Slop Percentage = {CYRUSSLOP_PERCENTAGE} {CYRUS_WARNING}"
 
         prescripts = [line.strip().upper() for line in lines[1:] if line.strip()]
 
@@ -324,6 +334,7 @@
     #document.getElementById("clear-data-btn").addEventListener("click", create_proxy(remove_file))
     document.getElementById("clear-prescript-btn").addEventListener("click", create_proxy(clear_prescript))
     document.getElementById("fail-prescript-btn").addEventListener("click", create_proxy(fail_prescript))
+    document.getElementById("close-cyrus-btn").addEventListener("click", create_proxy(close_cyrus))
 </script>
 
 </body>

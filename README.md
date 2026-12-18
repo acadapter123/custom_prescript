@@ -5,10 +5,10 @@ A single-page web app that lets users upload a `.txt` file, persists the lines i
 ## Features
 
 - **`.txt` File Upload:** Reads uploaded text files line by line and filters out blank lines.
-- **Browser Persistence:** Saves parsed lines in `localStorage` under `saved_txt_lines` so data stays available across page reloads on the same browser and origin.
-- **Scrambled Reveal Animation:** Cycles random characters and progressively reveals the chosen result in uppercase (`_TEXT_`).
+- **Browser Persistence:** Saves parsed lines in `localStorage` under `saved_txt_lines` so data can stay available across page reloads (no UI for this yet).
+- **Scrambled Reveal Animation With SFX:** Cycles random characters and progressively reveals the chosen result in uppercase (`_TEXT_`) while playing the beeper sound effect.
 - **Yes / No Mode:** Picks randomly between `"yes"` and `"no"` without requiring an uploaded file.
-- **Clear Data:** Removes saved lines from `localStorage` and resets the file input.
+- **Cyrus Safeguards:** Prevent Cyrus' 82 lines of slop from dominating prescript selection rng.
 
 ## Project Structure
 
