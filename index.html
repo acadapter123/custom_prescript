@@ -303,6 +303,12 @@
             if CYRUSSLOP_PERCENTAGE > 0.5:
                 CYRUSSLOP_PERCENTAGE = 0.5  #nice try bro
                 CYRUS_WARNING = "(cyrus i'm watching you mfer, YOU CAN'T GO ABOVE 50% SLOP)"
+            if CYRUS_CONSTANT > len(lines) - 1 or CYRUS_CONSTANT < len(lines)//3:
+                if CYRUS_CONSTANT > len(lines) - 1:
+                    CYRUS_WARNING = "(bros tryna crash the program)"
+                if CYRUS_CONSTANT < len(lines)//3:
+                    CYRUS_WARNING = "(you almost got me ...almost)"
+                CYRUS_CONSTANT = int(len(lines)*0.72)
             cyrus_container = document.getElementById("cyrus-container")
             cyrus_container.style.display = "flex"
             cyrus_container.innerHTML = f"<p>Cyrus constant = {CYRUS_CONSTANT}, Slop Percentage = {CYRUSSLOP_PERCENTAGE} {CYRUS_WARNING}</p>"
