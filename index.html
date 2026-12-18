@@ -17,6 +17,13 @@
             color: #ffffff;
         }
 
+        #main-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
         #display-box {
             margin: 25px 0;
             padding: 20px;
@@ -24,9 +31,13 @@
             border-radius: 8px;
             font-size: 1.25rem;
             font-weight: 500;
-            display: flex;
+/*             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: center; */
+        }
+
+        #cyrus-container{
+            display:none;
         }
 
         #file-input{
@@ -37,6 +48,12 @@
             font-size: 1rem;
             cursor: pointer;
             margin: 5px;
+/*             display: flex;
+            align-items: center;
+            justify-content: center; */
+        }
+        button{
+            display: none;
         }
         button, input[type="file"]::file-selector-button  {
             background-color: #040613;
@@ -60,21 +77,28 @@
 </head>
 <body>
 
-<div>
-    <!-- <h2>!@#$%^&*()_+-=[]{}|;:,.<>?/~</h2> -->
-    
-    <!-- File Upload -->
-    <input type="file" id="file-input" accept=".txt">
-    
-    <!-- Result Display -->
+<div id ="main-container">
+    <!-- <h2>QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm1234567890!@#$%^&*()_+-=[]{}|;:,.<>?/~</h2> -->
+    <input type="file" id="file-input" accept=".txt">  
+    <div id="logo-container"><img src = "The_Index_Logo.png" alt="Logo" width="150"></div>
     <div id="display-box">Upload a .txt file to begin</div>
     
     <!-- Controls -->
-    <button id="random-prescript-btn" onclick="random_prescript()">Random Prescript</button>
-    <button id="random-yes-no-btn" onclick="random_yes_no()">Random Prescript (yes/no)</button>
-    <button id="clear-data-btn" class="secondary" onclick="remove_file()">Remove file</button>
-    
-    <div class="status" id="status-text">No file saved</div>
+     <div id = "report-btns-container">
+        <!-- <button id="clear-prescript-btn" onclick="clear_prescript()" class = "report-btn">Clear Prescript</button>
+        <button id="fail-prescript-btn" onclick="fail_prescript()" class = "report-btn">Fail Prescript</button> -->
+        <button id="clear-prescript-btn" class = "report-btn">Clear Prescript</button>
+        <button id="fail-prescript-btn" class = "report-btn">Fail Prescript</button>
+    </div>
+    <div id = "generate-btns-container">
+        <!-- <button id="random-prescript-btn" onclick="random_prescript()" class = "generate-btn">Random Prescript</button>
+        <button id="random-yes-no-btn" onclick="random_yes_no()" class = "generate-btn">Random Prescript (yes/no)</button> -->
+        <button id="random-prescript-btn" class = "generate-btn">Random Prescript</button>
+        <button id="random-yes-no-btn" class = "generate-btn">Random Prescript (yes/no)</button>
+    </div>
+    <!-- <button id="clear-data-btn" class="secondary" onclick="remove_file()">Remove file</button> -->
+    <!-- <div class="status" id="status-text"></div> -->
+    <div id = "cyrus-container"></div>
 </div>
 
 <script type = "py">
@@ -87,26 +111,23 @@
     from pyodide.ffi import create_proxy
 
     STORAGE_KEY = "saved_txt_lines"
+    BEEPER_AUDIO = window.Audio.new("limbus_index_beeper.mp3")
+    CYRUS_CONSTANT = 0
+    CYRUSSLOP_PERCENTAGE = 0.5
+    CYRUS_WARNING = ""
 
     yesno = ["yes", "no"]
     prescripts = []
-    clear_msg = "CleAr"
-    fail_msg = "FaIL"
+    clear_msg = "CLEAR"
+    fail_msg = "FAIL"
     karmic_consequence = 0
     is_animating = False
 
-    def update_status():
-        status_text = document.getElementById("status-text")
-        if prescripts:
-            #status_text.textContent = f"{len(prescripts)} lines saved in browser"
-            return
-        else:
-            status_text.textContent = "No file saved"
-
-    THIN = ".,:\'!"
-    MEDIUM = "iljIJ\"()*-"
-    WIDE = "abcdefghknopqrstuvxyzABCDEFGHKLMNOPQRSTUVXYZ~#$&\\/-"
-    EXTRA_WIDE = "mwMW@%"
+    THIN = ".,:;|'!"
+    NARROW = "iljIJ()[]{}1ft/\\?~-"
+    MEDIUM = "rvyzEFJLPTZabdeghknopqux234567890_+="
+    WIDE = "QRYOASDFGHKZXCVBNMcw<>"
+    EXTRA_WIDE = "MWm@#%&*"
     def replace_char(c):
         if c == " ":
             return " "
@@ -114,8 +135,12 @@
             return ','
         if c in THIN:
             return random.choice(THIN)
+        if c in NARROW:
+            return random.choice(NARROW)
         if c in MEDIUM:
             return random.choice(MEDIUM)
+        if c in WIDE:
+            return random.choice(WIDE)
         if c in EXTRA_WIDE:
             print(f"untracked char: {c}")
             return random.choice(EXTRA_WIDE)
@@ -143,7 +168,7 @@
         if is_animating:
             return
         is_animating = True
-
+        BEEPER_AUDIO.play()
         try:
             display_box = document.getElementById("display-box")
             target = text.upper()
@@ -169,47 +194,94 @@
         Returns:
             str: Either "yes" or "no".
         """
+        hide_generate_btns()
         await scrambler(random.choice(yesno))
+        reveal_report_btns()
 
     async def random_prescript(event=None):
         """
         Animates a random prescript line from uploaded data.
         """
+        hide_generate_btns()
         display_box = document.getElementById("display-box")
         if not prescripts:
             display_box.textContent = "No prescripts available. Please upload a .txt file."
             return
-        await scrambler(random.choice(prescripts))
-    
-    def clear_prescript():
-        """
-        Returns the clear command string.
         
-        Returns:
-            str: The clear command.
-        """
-        print(f"_{clear_msg}_")
+        global CYRUS_CONSTANT, CYRUSSLOP_PERCENTAGE
+        if CYRUS_CONSTANT > 0:
+            threshold = random.random()
+            if threshold < CYRUSSLOP_PERCENTAGE:
+                prescript = random.choice(prescripts[:CYRUS_CONSTANT])
+            else:
+                prescript = random.choice(prescripts[CYRUS_CONSTANT:])
+        else:
+            prescript = random.choice(prescripts)
 
-    def fail_prescript():
+        await scrambler(prescript)
+        reveal_report_btns()
+    
+    """     
+    async def clear_prescript(event=None):
+        hide_report_btns()
+        await scrambler_helper(clear_msg)
+        reveal_generate_btns() 
+    """
+
+    def clear_prescript(event=None):
+        hide_report_btns()
+        display_box = document.getElementById("display-box")
+        display_box.textContent = f"_{clear_msg}_"
+        reveal_generate_btns()
+        
+
+"""     async def fail_prescript(event=None):
+
+        hide_report_btns()
+        await scrambler_helper(fail_msg)
+        reveal_generate_btns()
+
+        """
+    
+    def fail_prescript(event=None):
         """
         Returns the fail command string.
         
         Returns:
             str: The fail command.
         """
-        print(f"_{fail_msg}_")
+        hide_report_btns()
+        display_box = document.getElementById("display-box")
+        display_box.textContent = f"_{fail_msg}_"
+        reveal_generate_btns()
+
+        """
         global karmic_consequence
         karmic_consequence += 5
-        print(f"Karmic consequence: {karmic_consequence}")
+        print(f"Karmic consequence: {karmic_consequence}") """      
 
+    def reveal_generate_btns():
+        for el in document.querySelectorAll(".generate-btn"):
+            el.style.display = "flex"
 
-    def remove_file(event=None):
+    def hide_generate_btns():
+        for el in document.querySelectorAll(".generate-btn"):
+            el.style.display = "none"
+    
+    def reveal_report_btns():
+        for el in document.querySelectorAll(".report-btn"):
+            el.style.display = "flex"
+
+    def hide_report_btns():
+        for el in document.querySelectorAll(".report-btn"):
+            el.style.display = "none"
+
+"""     def remove_file(event=None):
         global prescripts
         window.localStorage.removeItem(STORAGE_KEY)
         prescripts = []
         document.getElementById("file-input").value = ""
-        document.getElementById("display-box").textContent = "File removed. Upload a .txt file."
-        update_status()
+        document.getElementById("display-box").textContent = "File removed. Upload a .txt file." """
 
     async def handle_file_upload(event):
         global prescripts
@@ -219,16 +291,33 @@
 
         file = files.item(0)
         content = await file.text()
-        prescripts = [line.strip() for line in content.splitlines() if line.strip()]
+        lines = content.splitlines()
+        first_line = lines[0].strip() if lines else ""
+        global CYRUS_CONSTANT, CYRUSSLOP_PERCENTAGE, CYRUS_WARNING
+        if first_line.startswith("cyrus_you_mfer"):
+            values = first_line.split("=")[-1].strip()
+            values_split = [v.strip() for v in values.split(",")]
+
+            CYRUS_CONSTANT = int(values_split[0])
+            CYRUSSLOP_PERCENTAGE = float(values_split[1])
+            if CYRUSSLOP_PERCENTAGE > 0.5:
+                CYRUSSLOP_PERCENTAGE = 0.5  #nice try bro
+                CYRUS_WARNING = "(cyrus i'm watching you mfer, YOU CAN'T GO ABOVE 50% SLOP)"
+            cyrus_container = document.getElementById("cyrus-container")
+            cyrus_container.style.display = "flex"
+            cyrus_container.innerHTML = f"<p>Cyrus constant = {CYRUS_CONSTANT}, Slop Percentage = {CYRUSSLOP_PERCENTAGE} {CYRUS_WARNING}</p>"
+
+        prescripts = [line.strip().upper() for line in lines[1:] if line.strip()]
 
         window.localStorage.setItem(STORAGE_KEY, json.dumps(prescripts))
-        update_status()
         await random_prescript()
     
     document.getElementById("file-input").addEventListener("change", create_proxy(handle_file_upload))
     document.getElementById("random-prescript-btn").addEventListener("click", create_proxy(random_prescript))
     document.getElementById("random-yes-no-btn").addEventListener("click", create_proxy(random_yes_no))
-    document.getElementById("clear-data-btn").addEventListener("click", create_proxy(remove_file))
+    #document.getElementById("clear-data-btn").addEventListener("click", create_proxy(remove_file))
+    document.getElementById("clear-prescript-btn").addEventListener("click", create_proxy(clear_prescript))
+    document.getElementById("fail-prescript-btn").addEventListener("click", create_proxy(fail_prescript))
 </script>
 
 </body>
